@@ -216,6 +216,31 @@ export const newsAPI = {
   getPaged: (params = {}) => api.get('/news/paged', { params }),
 };
 
+// ===== AI Signal APIs (Phase 3 ML Integration) =====
+export const signalAPI = {
+  getAll: () => api.get('/signals'),
+  getByTicker: (ticker) => api.get(`/signals/${encodeURIComponent(ticker)}`),
+};
+
+// ===== Auto Paper Trading & Risk Engine APIs (Phase 4) =====
+export const autoTradingAPI = {
+  getDashboard: () => api.get('/auto-trading/dashboard'),
+  runCycle: () => api.post('/auto-trading/run-cycle'),
+  toggleBot: () => api.put('/auto-trading/toggle'),
+  closePosition: (id) => api.post(`/auto-trading/positions/${id}/close`),
+  evaluateFeedback: () => api.post('/auto-trading/feedback/evaluate'),
+  triggerRetrain: () => api.post('/auto-trading/feedback/retrain'),
+};
+
+// ===== Portfolio Optimization & Advanced AI A/B Testing APIs (Phase 5) =====
+export const portfolioOptimizeAPI = {
+  getOptimal: (riskAppetite = 'MODERATE', capital = 100000000) =>
+    api.get('/portfolio-optimize', { params: { riskAppetite, capital } }),
+  getAbTesting: () => api.get('/portfolio-optimize/ab-testing'),
+  selectChampionModel: (modelName) =>
+    api.post('/portfolio-optimize/ab-testing/select', { modelName }),
+};
+
 // ===== Admin News APIs =====
 export const adminNewsAPI = {
   crawlNow: () => api.post('/admin/news/crawl-now'),

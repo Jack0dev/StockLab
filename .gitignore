@@ -24,6 +24,8 @@ Thumbs.db
 .env
 .env.local
 .env.production
+application-local.properties
+application-secret.properties
 
 # Python
 __pycache__/

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/infrastructure/context/AuthContext';
 import { stockAPI, userAPI, tradeAPI } from '@/infrastructure/repositories/api';
 import { usePageTour } from '@/presentation/controllers/usePageTour';
+import NewsWidget from '@/presentation/components/NewsWidget';
 import './DashboardPage.css';
 
 export default function DashboardPage() {
@@ -118,6 +119,9 @@ export default function DashboardPage() {
           <div className="wealth-button-row">
             <button className="btn btn-primary" onClick={() => navigate('/trading')}>
               Đặt Lệnh Ngay
+            </button>
+            <button className="btn btn-secondary" onClick={() => navigate('/signals')}>
+              Tín Hiệu AI
             </button>
             <button className="btn btn-secondary" onClick={() => navigate('/wallet')}>
               Ví Tiền & Nạp Rút
@@ -237,6 +241,9 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
+
+      {/* 3. Financial News Widget [P3-06] */}
+      <NewsWidget limit={4} />
     </div>
   );
 }

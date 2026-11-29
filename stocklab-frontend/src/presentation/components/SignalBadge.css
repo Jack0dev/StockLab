@@ -1,0 +1,317 @@
+.signal-badge-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.signal-badge-skeleton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.sig-dot-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2563eb;
+  animation: sigPulse 1.2s infinite ease-in-out;
+}
+
+@keyframes sigPulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.signal-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.signal-badge-chip.sig-buy {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+.signal-badge-chip.sig-sell {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.signal-badge-chip.sig-hold {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.sig-chip-tag {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.sig-chip-conf {
+  font-weight: 800;
+  padding-left: 4px;
+  border-left: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.signal-inline-bar {
+  width: 100%;
+  height: 3px;
+  background: #e2e8f0;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.signal-inline-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+
+/* Tooltip Popover */
+.signal-tooltip-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 1200;
+  width: 300px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+  cursor: default;
+}
+
+.sig-tt-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.sig-tt-symbol {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.sig-tt-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.sig-tt-pill.sig-buy { background: #dcfce7; color: #15803d; }
+.sig-tt-pill.sig-sell { background: #fee2e2; color: #b91c1c; }
+.sig-tt-pill.sig-hold { background: #fef3c7; color: #b45309; }
+
+.sig-tt-probs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.sig-tt-prob-row {
+  display: grid;
+  grid-template-columns: 82px 1fr 38px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: #475569;
+}
+
+.sig-tt-prob-row strong {
+  text-align: right;
+  color: #0f172a;
+}
+
+.sig-tt-bar-wrap {
+  height: 6px;
+  background: #f1f5f9;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.sig-tt-bar {
+  height: 100%;
+  border-radius: 99px;
+}
+
+.sig-tt-bar.buy { background: #16a34a; }
+.sig-tt-bar.hold { background: #d97706; }
+.sig-tt-bar.sell { background: #dc2626; }
+
+.sig-tt-reasons {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.sig-tt-reasons-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.sig-tt-reasons ul {
+  margin: 0;
+  padding-left: 15px;
+  font-size: 0.73rem;
+  color: #1e293b;
+  line-height: 1.45;
+}
+
+.sig-tt-reasons li + li {
+  margin-top: 3px;
+}
+
+.sig-tt-footer {
+  font-size: 0.67rem;
+  color: #94a3b8;
+  text-align: right;
+}
+
+/* Card Variant (for TradingFormCard) */
+.signal-card-box {
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.signal-card-box.sig-buy {
+  background: rgba(240, 253, 244, 0.75);
+  border-color: #bbf7d0;
+}
+
+.signal-card-box.sig-sell {
+  background: rgba(254, 242, 242, 0.75);
+  border-color: #fecaca;
+}
+
+.signal-card-box.sig-hold {
+  background: rgba(255, 251, 235, 0.75);
+  border-color: #fde68a;
+}
+
+.signal-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.signal-ai-kicker {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+.signal-card-main-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.signal-pill-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 5px;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.signal-pill-badge.sig-buy { background: #16a34a; color: #ffffff; }
+.signal-pill-badge.sig-sell { background: #dc2626; color: #ffffff; }
+.signal-pill-badge.sig-hold { background: #d97706; color: #ffffff; }
+
+.signal-conf-number {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.signal-prob-mini {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.prob-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+.prob-tag.buy { color: #15803d; }
+.prob-tag.hold { color: #b45309; }
+.prob-tag.sell { color: #b91c1c; }
+
+.signal-conf-bar-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(15, 23, 42, 0.08);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.signal-conf-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+.signal-card-reasons {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 0.74rem;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.signal-card-reasons li + li {
+  margin-top: 2px;
+}
