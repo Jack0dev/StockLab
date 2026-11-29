@@ -1,4 +1,5 @@
 import OtpInput from '../OtpInput';
+import SignalBadge from '../SignalBadge';
 import { formatPrice, getTickerColor } from '@/service/trading.service';
 
 export default function TradingFormCard({
@@ -178,21 +179,24 @@ export default function TradingFormCard({
 
             {/* Selected Stock Info */}
             {selectedStock && (
-              <div className="selected-stock-info">
-                <div className="ssi-header">
-                  <div
-                    className="ssi-icon"
-                    style={{ background: getTickerColor(selectedStock.ticker) }}
-                  >
-                    {selectedStock.ticker.substring(0, 2)}
+              <>
+                <div className="selected-stock-info">
+                  <div className="ssi-header">
+                    <div
+                      className="ssi-icon"
+                      style={{ background: getTickerColor(selectedStock.ticker) }}
+                    >
+                      {selectedStock.ticker.substring(0, 2)}
+                    </div>
+                    <div>
+                      <div className="ssi-ticker">{selectedStock.ticker}</div>
+                      <div className="ssi-name">{selectedStock.companyName}</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="ssi-ticker">{selectedStock.ticker}</div>
-                    <div className="ssi-name">{selectedStock.companyName}</div>
-                  </div>
+                  <div className="ssi-price">{formatPrice(selectedStock.currentPrice)} VND</div>
                 </div>
-                <div className="ssi-price">{formatPrice(selectedStock.currentPrice)} VND</div>
-              </div>
+                <SignalBadge ticker={selectedStock.ticker} variant="card" />
+              </>
             )}
 
             {/* Price Input — chỉ hiển khi LIMIT */}

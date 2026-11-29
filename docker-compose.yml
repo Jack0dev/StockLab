@@ -85,6 +85,31 @@ services:
       redis:
         condition: service_healthy
 
+  # ===== [P2-11] StockLab ML Service (FastAPI) =====
+  # Truy cập: http://localhost:8000/health
+  ml_service:
+    build:
+      context: ./stocklab-ml
+      dockerfile: Dockerfile
+    container_name: stocklab-ml-service
+    restart: unless-stopped
+    ports:
+      - "${ML_SERVICE_PORT:-8000}:8000"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-stock_lap}
+      DB_USER: ${DB_USER:-stocklab}
+      DB_PASSWORD: ${DB_PASSWORD:-stocklab2026}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      ML_ADMIN_TOKEN: ${ML_ADMIN_TOKEN:-change_me_too}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   stocklab_mysql_data:
     driver: local

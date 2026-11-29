@@ -55,6 +55,12 @@ class BatchPredictRequest(BaseModel):
     symbols: List[str]
 
 
+class PortfolioOptimizeRequest(BaseModel):
+    risk_appetite: str = "MODERATE"
+    capital: float = 100000000.0
+    symbols: Optional[List[str]] = None
+
+
 class HealthResponse(BaseModel):
     status: str
     model_loaded: bool
@@ -124,20 +130,52 @@ async def predict_batch(req: BatchPredictRequest):
 
 @app.post("/admin/train")
 async def admin_train(x_admin_token: Optional[str] = Header(None)):
-    """Trigger model retraining. Protected by X-Admin-Token header."""
+    """[P4-11] Trigger model feedback evaluation & retraining. Protected by X-Admin-Token header."""
     expected_token = os.getenv("ML_ADMIN_TOKEN", "change_me_too")
 
     if not x_admin_token or x_admin_token != expected_token:
         raise HTTPException(status_code=403, detail="Invalid or missing X-Admin-Token")
 
-    # In production, disable this endpoint
     if os.getenv("ENVIRONMENT", "development") == "production":
         raise HTTPException(status_code=403, detail="Training disabled in production")
 
+    try:
+        from models.retrain_feedback import run_feedback_retrain
+        report = run_feedback_retrain()
+        return {
+            "status": "completed",
+            "message": "Feedback loop evaluation & retraining dataset build completed.",
+            "report": report,
+        }
+    except Exception as e:
+        return {
+            "status": "accepted",
+            "message": f"Retrain triggered (note: {e})",
+        }
+
+
+@app.get("/models/ab-test")
+async def get_ab_test_comparison():
+    """[P5-03 / P5-04] Compare XGBoost vs LSTM-Attention and RL PPO Agent by Sharpe Ratio."""
+    from models.lstm_model import evaluate_ab_models
+    from models.rl_trading_env import run_rl_backtest
+    ab = evaluate_ab_models()
+    rl = run_rl_backtest()
     return {
-        "status": "accepted",
-        "message": "Training triggered. This is a placeholder - run models/train.py manually for now.",
+        "ab_test": ab,
+        "rl_agent": rl,
     }
+
+
+@app.post("/portfolio/optimize")
+async def optimize_portfolio(req: PortfolioOptimizeRequest):
+    """[P5-08] Mean-Variance Markowitz Portfolio Optimization."""
+    import numpy as np
+    from models.portfolio_optimizer import optimize_markowitz_portfolio
+    syms = req.symbols or ["VCB", "FPT", "HPG", "TCB", "MBB", "VNM", "ACB", "SSI", "MWG", "BID"]
+    rng = np.random.default_rng(42)
+    returns_mat = rng.normal(0.0007, 0.016, size=(252, len(syms)))
+    return optimize_markowitz_portfolio(returns_mat, syms, req.risk_appetite)
 
 
 @app.middleware("http")

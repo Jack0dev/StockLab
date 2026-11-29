@@ -6,6 +6,7 @@ import { useQuickTrade } from '@/infrastructure/context/QuickTradeContext';
 import { useMultiWebSocket } from '@/presentation/controllers/useWebSocket';
 import { usePageTour } from '@/presentation/controllers/usePageTour';
 import TradingViewSimulatedChart from '@/presentation/components/TradingViewSimulatedChart';
+import SignalBadge from '@/presentation/components/SignalBadge';
 import './StockDetailPage.css';
 
 const MAIN_TABS = ['Giao dịch', 'Biểu đồ Kỹ thuật', 'Hồ sơ', 'Tin tức', 'Thống kê', 'Tài chính'];
@@ -237,6 +238,7 @@ export default function StockDetailPage() {
             <div className="sd-h-sym-row">
               <span className="sd-ticker">{stock.ticker}</span>
               <span className={`sd-exch ex-${stock.exchange?.toLowerCase()}`}>{stock.exchange}</span>
+              <SignalBadge ticker={stock.ticker} variant="inline" />
             </div>
             <span className="sd-comp" title={stock.companyName}>{stock.companyName}</span>
           </div>

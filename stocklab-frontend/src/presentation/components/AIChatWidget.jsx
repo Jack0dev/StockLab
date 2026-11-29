@@ -4,6 +4,8 @@ import './AIChatWidget.css';
 
 const TOOL_INFO = {
   get_stock_price: { label: 'Tra cứu giá cổ phiếu' },
+  get_stock_signal: { label: 'Phân tích tín hiệu AI/ML' },
+  get_market_overview: { label: 'Tổng quan thị trường' },
   get_financial_news: { label: 'Tin tức tài chính' },
   get_portfolio: { label: 'Danh mục tài sản' },
 };

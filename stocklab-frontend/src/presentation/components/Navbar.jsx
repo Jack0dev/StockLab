@@ -125,6 +125,15 @@ export default function Navbar() {
               <Link to="/stocks" className={`nav-link ${isActive('/stocks') ? 'active' : ''}`}>
                 Bảng Giá
               </Link>
+              <Link to="/signals" className={`nav-link ${isActive('/signals') ? 'active' : ''}`}>
+                Tín Hiệu AI
+              </Link>
+              <Link to="/paper-trading" className={`nav-link ${isActive('/paper-trading') ? 'active' : ''}`}>
+                Auto Bot & Risk
+              </Link>
+              <Link to="/portfolio-optimize" className={`nav-link ${isActive('/portfolio-optimize') ? 'active' : ''}`}>
+                Tối Ưu Danh Mục
+              </Link>
               <Link to="/news" className={`nav-link ${isActive('/news') ? 'active' : ''}`}>
                 Tin Tức
               </Link>
