@@ -7,12 +7,19 @@ import StockLabLogo from './logo/StockLabLogo';
 import './Navbar.css';
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, logout, fetchUserProfile } = useAuth();
   const { openTrade } = useQuickTrade();
   const navigate = useNavigate();
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (dropdownOpen && fetchUserProfile) {
+      fetchUserProfile();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dropdownOpen]);
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -191,15 +198,27 @@ export default function Navbar() {
 
                   <div className="balance-preview-box">
                     <div className="balance-line">
-                      <span className="balance-label">Khả dụng</span>
+                      <span className="balance-label">Tiền khả dụng</span>
                       <span className="balance-amt text-bullish tabular-num">
-                        {new Intl.NumberFormat('vi-VN').format(user?.availableBalance || 0)} ₫
+                        {new Intl.NumberFormat('vi-VN').format(
+                          user?.availableBalance ?? user?.balance ?? 0
+                        )}{' '}
+                        ₫
                       </span>
                     </div>
                     <div className="balance-line">
-                      <span className="balance-label">Tổng tài sản</span>
+                      <span className="balance-label">Tổng tiền mặt</span>
                       <span className="balance-amt tabular-num">
                         {new Intl.NumberFormat('vi-VN').format(user?.balance || 0)} ₫
+                      </span>
+                    </div>
+                    <div className="balance-line">
+                      <span className="balance-label">Tổng tài sản (NAV)</span>
+                      <span className="balance-amt tabular-num" style={{ fontWeight: 800 }}>
+                        {new Intl.NumberFormat('vi-VN').format(
+                          user?.totalAssets ?? (Number(user?.balance || 0) + Number(user?.stockValue || 0))
+                        )}{' '}
+                        ₫
                       </span>
                     </div>
                   </div>

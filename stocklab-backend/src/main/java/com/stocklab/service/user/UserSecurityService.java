@@ -183,6 +183,109 @@ public class UserSecurityService {
         return ApiResponse.success("Đổi mật khẩu thành công!");
     }
 
+    public ApiResponse<TwoFactorSetupResponse> setup2fa(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND, "User không tồn tại: " + username));
+
+        String secret = totpService.generateSecret();
+        String qrCodeBase64 = totpService.generateQrCodeBase64(user.getUsername(), secret);
+        String otpAuthUrl = totpService.getOtpAuthUrl(user.getUsername(), secret);
+
+        String key = "SETUP_2FA:" + username;
+        try {
+            otpService.getRedisTemplate().opsForValue().set(key, secret, 15, TimeUnit.MINUTES);
+        } catch (Exception e) {
+            log.warn("Không lưu được setup 2FA vào Redis, lưu tạm vào user entity");
+            user.setTwoFaSecret(secret);
+            userRepository.save(user);
+        }
+
+        return ApiResponse.success("Tạo mã thiết lập 2FA thành công",
+                TwoFactorSetupResponse.builder()
+                        .secret(secret)
+                        .qrCodeBase64(qrCodeBase64)
+                        .otpAuthUrl(otpAuthUrl)
+                        .build());
+    }
+
+    public ApiResponse<String> enable2fa(String username, TwoFactorEnableRequest request) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND, "User không tồn tại: " + username));
+
+        String key = "SETUP_2FA:" + username;
+        String secret = null;
+        try {
+            secret = (String) otpService.getRedisTemplate().opsForValue().get(key);
+        } catch (Exception ignored) {}
+
+        if (secret == null && request.getSecret() != null && !request.getSecret().isBlank()) {
+            secret = request.getSecret().trim();
+        }
+        if (secret == null) {
+            secret = user.getTwoFaSecret();
+        }
+
+        if (secret == null || secret.isBlank()) {
+            return ApiResponse.error(ErrorCode.INVALID_ORDER_PARAMETERS, "Chưa tạo mã thiết lập 2FA. Vui lòng quét lại mã QR.");
+        }
+
+        try {
+            int totpCode = Integer.parseInt(request.getOtpCode().trim());
+            if (!totpService.verifyCode(secret, totpCode)) {
+                return ApiResponse.error(ErrorCode.INVALID_OTP, "Mã xác thực không chính xác. Vui lòng thử lại.");
+            }
+        } catch (NumberFormatException e) {
+            return ApiResponse.error(ErrorCode.INVALID_ORDER_PARAMETERS, "Mã xác thực phải là 6 chữ số.");
+        }
+
+        user.setTwoFaSecret(secret);
+        user.set2faEnabled(true);
+        userRepository.save(user);
+
+        try {
+            otpService.getRedisTemplate().delete(key);
+        } catch (Exception ignored) {}
+
+        return ApiResponse.success("Đã bật xác thực 2 bước (2FA) thành công!");
+    }
+
+    public ApiResponse<String> disable2fa(String username, TwoFactorDisableRequest request) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND, "User không tồn tại: " + username));
+
+        if (!user.is2faEnabled()) {
+            return ApiResponse.error(ErrorCode.INVALID_ORDER_PARAMETERS, "Tài khoản hiện chưa bật xác thực 2FA.");
+        }
+
+        boolean verified = false;
+
+        // Xác nhận bằng OTP từ Google Authenticator
+        if (request.getOtpCode() != null && !request.getOtpCode().isBlank()) {
+            try {
+                int totpCode = Integer.parseInt(request.getOtpCode().trim());
+                if (user.getTwoFaSecret() != null && totpService.verifyCode(user.getTwoFaSecret(), totpCode)) {
+                    verified = true;
+                }
+            } catch (NumberFormatException ignored) {}
+        }
+
+        // Xác nhận bằng mật khẩu
+        if (!verified && request.getPassword() != null && !request.getPassword().isBlank()) {
+            if (passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+                verified = true;
+            }
+        }
+
+        if (!verified) {
+            return ApiResponse.error(ErrorCode.INVALID_CREDENTIALS, "Mã OTP hoặc mật khẩu xác nhận không chính xác!");
+        }
+
+        user.set2faEnabled(false);
+        userRepository.save(user);
+
+        return ApiResponse.success("Đã tắt xác thực 2 bước (2FA) thành công!");
+    }
+
     private String maskEmail(String email) {
         int atIndex = email.indexOf("@");
         if (atIndex <= 1) return email;

@@ -99,6 +99,8 @@ public class PortfolioQueryService {
                 .totalStockValue(result.getTotalStockValue())
                 .totalInvested(result.getTotalInvested())
                 .cashBalance(result.getCashBalance())
+                .availableBalance(user.getAvailableBalance())
+                .lockedBalance(user.getLockedBalance() != null ? user.getLockedBalance() : BigDecimal.ZERO)
                 .totalPnL(result.getTotalPnL())
                 .totalPnLPercent(result.getTotalPnLPercent())
                 .allocations(result.getAllocations())

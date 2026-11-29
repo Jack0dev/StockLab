@@ -39,6 +39,7 @@ export default function ConditionalOrderPage() {
   const [quantity, setQuantity] = useState('');
   const [balance, setBalance] = useState(0);
   const [lockedBalance, setLockedBalance] = useState(0);
+  const [totalAssets, setTotalAssets] = useState(0);
   const [message, setMessage] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -85,14 +86,18 @@ export default function ConditionalOrderPage() {
   const fetchBalance = async () => {
     try {
       const res = await userAPI.getProfile();
-      if (res.data.success) {
-        setBalance(res.data.data.balance);
-        setLockedBalance(res.data.data.lockedBalance || 0);
+      if (res.data.success && res.data.data) {
+        const d = res.data.data;
+        setBalance(Number(d.balance || 0));
+        setLockedBalance(Number(d.lockedBalance || 0));
+        setTotalAssets(
+          Number(d.totalAssets ?? Number(d.balance || 0) + Number(d.stockValue || 0))
+        );
       }
     } catch { }
   };
 
-  const availableBalance = balance - lockedBalance;
+  const availableBalance = Math.max(0, balance - lockedBalance);
 
   // Search stocks
   useEffect(() => {
@@ -228,7 +233,11 @@ export default function ConditionalOrderPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div className="balance-display">
             <div className="balance-item">
-              <span className="balance-label">Tổng tài sản</span>
+              <span className="balance-label">Tổng tài sản (NAV)</span>
+              <span className="balance-value">{formatPrice(totalAssets || balance)} VND</span>
+            </div>
+            <div className="balance-item">
+              <span className="balance-label">Tổng tiền mặt</span>
               <span className="balance-value">{formatPrice(balance)} VND</span>
             </div>
             <div className="balance-item">

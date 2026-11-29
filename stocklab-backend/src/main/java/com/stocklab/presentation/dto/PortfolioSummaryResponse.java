@@ -18,6 +18,8 @@ public class PortfolioSummaryResponse {
     private BigDecimal totalStockValue;
     private BigDecimal totalInvested;
     private BigDecimal cashBalance;
+    private BigDecimal availableBalance;
+    private BigDecimal lockedBalance;
     private BigDecimal totalPnL;
     private Double totalPnLPercent;
     private List<AllocationItem> allocations;

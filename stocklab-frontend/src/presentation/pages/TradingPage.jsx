@@ -15,6 +15,7 @@ export default function TradingPage() {
   const {
     balance,
     availableBalance,
+    totalAssets,
     portfolio,
     recentOrders,
     refreshBalance,
@@ -41,7 +42,11 @@ export default function TradingPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div className="balance-display">
             <div className="balance-item">
-              <span className="balance-label">Tổng tài sản</span>
+              <span className="balance-label">Tổng tài sản (NAV)</span>
+              <span className="balance-value">{formatPrice(totalAssets)} VND</span>
+            </div>
+            <div className="balance-item">
+              <span className="balance-label">Tổng tiền mặt</span>
               <span className="balance-value">{formatPrice(balance)} VND</span>
             </div>
             <div className="balance-item">

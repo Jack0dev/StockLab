@@ -125,6 +125,19 @@ public class UserAuthService {
             User user = userRepository.findByUsername(request.getUsername())
                     .orElseThrow(() -> new RuntimeException("User không tồn tại"));
 
+            if (!user.is2faEnabled()) {
+                String token = jwtUtils.generateToken(userDetailsService.loadUserByUsername(user.getUsername()));
+                return ApiResponse.success("Đăng nhập thành công!",
+                        LoginResponse.builder()
+                                .token(token)
+                                .username(user.getUsername())
+                                .email(user.getEmail())
+                                .fullName(user.getFullName())
+                                .role(user.getRole().toString())
+                                .is2faRequired(false)
+                                .build());
+            }
+
             String tempToken = UUID.randomUUID().toString();
             String key = "TEMP_2FA:" + tempToken;
 
@@ -134,17 +147,15 @@ public class UserAuthService {
                 local2faStore.put(key, user.getUsername());
             }
 
-            String qrCodeBase64;
+            String qrCodeBase64 = null;
             if (user.getTwoFaSecret() == null || user.getTwoFaSecret().isEmpty()) {
                 String secret = totpService.generateSecret();
                 user.setTwoFaSecret(secret);
                 userRepository.save(user);
                 qrCodeBase64 = totpService.generateQrCodeBase64(user.getUsername(), secret);
-            } else {
-                qrCodeBase64 = totpService.generateQrCodeBase64(user.getUsername(), user.getTwoFaSecret());
             }
 
-            return ApiResponse.success("Vui lòng quét mã QR bằng Google Authenticator và nhập mã OTP.",
+            return ApiResponse.success("Tài khoản yêu cầu xác thực 2 bước. Vui lòng nhập mã OTP.",
                     LoginResponse.builder()
                             .is2faRequired(true)
                             .tempToken(tempToken)

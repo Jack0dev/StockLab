@@ -200,14 +200,23 @@ export default function WalletPage() {
   };
 
   useEffect(() => {
+    if (fetchUserProfile) fetchUserProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (activeTab === 'history') {
       fetchHistory();
-      if (fetchUserProfile) fetchUserProfile();
     }
+    if (fetchUserProfile) fetchUserProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
-  const lockedAmt = (user?.balance || 0) - (user?.availableBalance || 0);
+  const cashBal = Number(user?.balance || 0);
+  const availBal = Number(user?.availableBalance ?? cashBal);
+  const lockedAmt = Math.max(0, Number(user?.lockedBalance ?? (cashBal - availBal)));
+  const stockVal = Number(user?.stockValue || 0);
+  const totalNav = Number(user?.totalAssets ?? (cashBal + stockVal));
 
   return (
     <div className="wallet-editorial-page fade-in">
@@ -242,15 +251,15 @@ export default function WalletPage() {
               <div className="balance-node main-node">
                 <span className="node-caption">Số Dư Tiền Khả Dụng</span>
                 <div className="node-number-row text-bullish">
-                  <span className="node-amt tabular-num">{formatCurrency(user?.availableBalance)}</span>
+                  <span className="node-amt tabular-num">{formatCurrency(availBal)}</span>
                   <span className="node-curr">₫</span>
                 </div>
               </div>
 
               <div className="balance-node sub-node">
-                <span className="node-caption">Tổng Tài Sản Tài Khoản</span>
+                <span className="node-caption">Tổng Số Dư Tiền Mặt</span>
                 <div className="node-number-row">
-                  <span className="node-amt tabular-num">{formatCurrency(user?.balance)}</span>
+                  <span className="node-amt tabular-num">{formatCurrency(cashBal)}</span>
                   <span className="node-curr">₫</span>
                 </div>
               </div>
@@ -264,6 +273,17 @@ export default function WalletPage() {
                   </div>
                 </div>
               )}
+
+              <div className="balance-node sub-node">
+                <span className="node-caption">Tổng Tài Sản Ròng (NAV)</span>
+                <div className="node-number-row">
+                  <span className="node-amt tabular-num">{formatCurrency(totalNav)}</span>
+                  <span className="node-curr">₫</span>
+                </div>
+                <span style={{ fontSize: '0.73rem', color: '#64748b', marginTop: '2px', display: 'block' }}>
+                  Bao gồm tiền mặt ({formatCurrency(cashBal)} ₫) + cổ phiếu ({formatCurrency(stockVal)} ₫)
+                </span>
+              </div>
             </div>
 
             <div className="statement-policy">

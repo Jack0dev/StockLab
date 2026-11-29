@@ -68,6 +68,18 @@ public class UserService {
         return userSecurityService.verifyChangePasswordOtp(username, request);
     }
 
+    public ApiResponse<TwoFactorSetupResponse> setup2fa(String username) {
+        return userSecurityService.setup2fa(username);
+    }
+
+    public ApiResponse<String> enable2fa(String username, TwoFactorEnableRequest request) {
+        return userSecurityService.enable2fa(username, request);
+    }
+
+    public ApiResponse<String> disable2fa(String username, TwoFactorDisableRequest request) {
+        return userSecurityService.disable2fa(username, request);
+    }
+
     // ===== 3. User Profile & Admin Operations =====
 
     public ApiResponse<UserProfileResponse> getProfile(String username) {

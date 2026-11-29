@@ -64,21 +64,6 @@ export function AuthProvider({ children }) {
     initAuth();
   }, []);
 
-  const login = (userData, jwtToken) => {
-    const cleanUser = sanitizeUser(userData);
-    setUser(cleanUser);
-    setToken(jwtToken);
-    localStorage.setItem('token', jwtToken);
-    localStorage.setItem('user', JSON.stringify(cleanUser));
-  };
-
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-  };
-
   const fetchUserProfile = async () => {
     try {
       const res = await authAPI.getProfile();
@@ -86,10 +71,31 @@ export function AuthProvider({ children }) {
         const userData = sanitizeUser(res.data.data);
         setUser(userData);
         localStorage.setItem('user', JSON.stringify(userData));
+        return userData;
       }
     } catch (err) {
       console.error("Lỗi cập nhật profile:", err);
     }
+    return null;
+  };
+
+  const login = (userData, jwtToken) => {
+    const cleanUser = sanitizeUser(userData);
+    setUser(cleanUser);
+    setToken(jwtToken);
+    localStorage.setItem('token', jwtToken);
+    localStorage.setItem('user', JSON.stringify(cleanUser));
+    // Đồng bộ ngay lập tức số dư, tiền khả dụng & tổng tài sản ròng (NAV) sau khi đăng nhập
+    setTimeout(() => {
+      fetchUserProfile();
+    }, 50);
+  };
+
+  const logout = () => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
   };
 
   const isAuthenticated = !!token;

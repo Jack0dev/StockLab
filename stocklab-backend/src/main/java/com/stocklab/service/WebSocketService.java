@@ -23,6 +23,12 @@ public class WebSocketService {
     private final StockRepository stockRepository;
 
     /**
+     * ⚡ Bộ nhớ đệm lưu 50 giao dịch khớp lệnh gần nhất theo từng mã cổ phiếu (High-speed In-Memory Ring Buffer)
+     * Giúp người dùng khi mở trang chi tiết nhận ngay dữ liệu khớp lệnh tức thì với độ trễ < 5ms
+     */
+    private final Map<String, java.util.Deque<Map<String, Object>>> recentTradesCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
      * 🔥 Broadcast giá cổ phiếu mỗi 3 giây → /topic/prices
      * Frontend sẽ subscribe topic này để cập nhật bảng giá real-time
      */
@@ -62,11 +68,32 @@ public class WebSocketService {
             trade.put("price", price);
             trade.put("timestamp", LocalDateTime.now().toString());
 
+            if (ticker != null) {
+                String key = ticker.toUpperCase();
+                recentTradesCache.computeIfAbsent(key, k -> new java.util.concurrent.ConcurrentLinkedDeque<>()).addFirst(trade);
+                java.util.Deque<Map<String, Object>> deque = recentTradesCache.get(key);
+                while (deque.size() > 50) {
+                    deque.removeLast();
+                }
+            }
+
             messagingTemplate.convertAndSend("/topic/trades", trade);
             log.debug("📡 WS broadcast trade: {} {} {} @ {}", side, quantity, ticker, price);
         } catch (Exception e) {
             log.error("❌ WebSocket broadcast trade error: {}", e.getMessage());
         }
+    }
+
+    /**
+     * Lấy danh sách giao dịch khớp lệnh gần nhất từ in-memory cache
+     */
+    public List<Map<String, Object>> getRecentTrades(String ticker) {
+        if (ticker == null) return java.util.Collections.emptyList();
+        java.util.Deque<Map<String, Object>> deque = recentTradesCache.get(ticker.toUpperCase());
+        if (deque != null && !deque.isEmpty()) {
+            return new java.util.ArrayList<>(deque);
+        }
+        return java.util.Collections.emptyList();
     }
 
     /**

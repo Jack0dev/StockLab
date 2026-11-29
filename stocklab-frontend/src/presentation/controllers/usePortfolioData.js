@@ -5,7 +5,9 @@ import { useBatchWebSocket } from './useBatchWebSocket';
 export function usePortfolioData({ lastResyncTime }) {
   const [portfolio, setPortfolio] = useState([]);
   const [summary, setSummary] = useState(null);
-  const [balance, setBalance] = useState(0);
+  const [balance, setBalance] = useState(0); // Tiền mặt khả dụng (availableBalance)
+  const [cashBalance, setCashBalance] = useState(0); // Tổng tiền mặt (balance = available + locked)
+  const [lockedBalance, setLockedBalance] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // Multi-portfolio
@@ -82,7 +84,15 @@ export function usePortfolioData({ lastResyncTime }) {
       ]);
 
       if (portfolioRes.data.success) setPortfolio(portfolioRes.data.data || []);
-      if (profileRes.data.success) setBalance(profileRes.data.data.balance || 0);
+      if (profileRes.data.success && profileRes.data.data) {
+        const p = profileRes.data.data;
+        const totalCash = Number(p.balance || 0);
+        const locked = Number(p.lockedBalance || 0);
+        const avail = Number(p.availableBalance ?? Math.max(0, totalCash - locked));
+        setCashBalance(totalCash);
+        setLockedBalance(locked);
+        setBalance(avail);
+      }
       if (summaryRes.data.success && summaryRes.data.data) setSummary(summaryRes.data.data);
       if (customRes.data.success) setCustomPortfolios(customRes.data.data || []);
     } catch (err) {
@@ -121,7 +131,11 @@ export function usePortfolioData({ lastResyncTime }) {
   useBatchWebSocket('/user/queue/balance', (batches) => {
     if (batches.length > 0) {
       const latest = batches[batches.length - 1];
-      setBalance(latest.balance);
+      const totalCash = Number(latest.balance || 0);
+      const locked = Number(latest.lockedBalance || 0);
+      setCashBalance(totalCash);
+      setLockedBalance(locked);
+      setBalance(Math.max(0, totalCash - locked));
     }
   });
 
@@ -140,7 +154,7 @@ export function usePortfolioData({ lastResyncTime }) {
     );
     const pnl = portfolio.reduce((sum, p) => sum + Number(p.profitLoss || 0), 0);
     const pnlPct = totalInv > 0 ? (pnl / totalInv) * 100 : 0;
-    const assets = totalVal + Number(balance || 0);
+    const assets = totalVal + Number(cashBalance || balance || 0);
 
     const chartColors = [
       '#2962ff', '#00c853', '#ff6d00', '#aa00ff', '#d50000',
@@ -162,7 +176,7 @@ export function usePortfolioData({ lastResyncTime }) {
       totalAssets: assets,
       allocations: allocs,
     };
-  }, [portfolio, balance]);
+  }, [portfolio, balance, cashBalance]);
 
   // Clean Architecture: Prioritize backend summary (Single Source of Truth), fallback to calculated
   const currentHoldings = isAll ? portfolio : (customSummary?.holdings || []);
@@ -178,8 +192,9 @@ export function usePortfolioData({ lastResyncTime }) {
   const currentTotalPnLPercent = isAll
     ? Number(summary?.totalPnLPercent ?? calculatedFallback.totalPnLPercent)
     : Number(customSummary?.totalPnLPercent ?? 0);
+  const effectiveCash = Number(cashBalance || summary?.cashBalance || balance || 0);
   const currentTotalAssets = isAll
-    ? Number(summary?.totalAssets ?? calculatedFallback.totalAssets)
+    ? currentTotalValue + effectiveCash
     : currentTotalValue;
   const currentAllocations = isAll
     ? (summary?.allocations && summary.allocations.length > 0 ? summary.allocations : calculatedFallback.allocations)
@@ -189,6 +204,8 @@ export function usePortfolioData({ lastResyncTime }) {
     portfolio,
     summary,
     balance,
+    cashBalance: effectiveCash,
+    lockedBalance,
     loading,
     customPortfolios,
     activeTab,
