@@ -69,4 +69,38 @@ public class UserController {
         }
         return ResponseEntity.badRequest().body(response);
     }
+
+    @PostMapping("/2fa/setup")
+    public ResponseEntity<ApiResponse<TwoFactorSetupResponse>> setup2fa(Authentication authentication) {
+        ApiResponse<TwoFactorSetupResponse> response = userService.setup2fa(authentication.getName());
+        if (response.isSuccess()) {
+            return ResponseEntity.ok(response);
+        }
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    @PostMapping("/2fa/enable")
+    public ResponseEntity<ApiResponse<String>> enable2fa(
+            Authentication authentication,
+            @Valid @RequestBody TwoFactorEnableRequest request
+    ) {
+        ApiResponse<String> response = userService.enable2fa(authentication.getName(), request);
+        if (response.isSuccess()) {
+            return ResponseEntity.ok(response);
+        }
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    @PostMapping("/2fa/disable")
+    public ResponseEntity<ApiResponse<String>> disable2fa(
+            Authentication authentication,
+            @RequestBody TwoFactorDisableRequest request
+    ) {
+        ApiResponse<String> response = userService.disable2fa(authentication.getName(), request);
+        if (response.isSuccess()) {
+            return ResponseEntity.ok(response);
+        }
+        return ResponseEntity.badRequest().body(response);
+    }
 }
+

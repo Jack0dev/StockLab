@@ -58,6 +58,12 @@ public class DataSeeder implements CommandLineRunner {
         // Check nếu đã có regular users (không đếm admin vì seedAdminUser chạy trước)
         if (userRepository.existsByUsername("user1")) {
             log.info("👤 Database đã có regular users, bỏ qua seeding user.");
+            User user1 = userRepository.findByUsername("user1").orElse(null);
+            if (user1 != null && user1.getRole() != Role.USER) {
+                user1.setRole(Role.USER);
+                userRepository.save(user1);
+                log.info("👤 Đã khôi phục quyền USER cho tài khoản user1.");
+            }
             return;
         }
 
@@ -193,6 +199,8 @@ public class DataSeeder implements CommandLineRunner {
 
             List<StockPriceHistory> history = generatePriceHistory(stock, data.basePrice, random);
             priceHistoryRepository.saveAll(history);
+            // Lưu lại stock sau khi đã đồng bộ giá hôm nay nối tiếp mượt mà với phiên hôm qua
+            stockRepository.save(stock);
 
             log.info("  ✅ {} — {} ({}đ, {} ngày lịch sử)",
                     stock.getTicker(), stock.getCompanyName(),
@@ -281,26 +289,27 @@ public class DataSeeder implements CommandLineRunner {
     private List<StockPriceHistory> generatePriceHistory(Stock stock, double basePrice, Random random) {
         List<StockPriceHistory> history = new ArrayList<>();
         LocalDate today = LocalDate.now();
-        double price = basePrice * 0.85; // Start 15% lower 90 days ago
+        double price = basePrice * 0.92; // Khởi đầu cách đây ~380 ngày (~270 phiên giao dịch = hơn 1 năm)
 
-        for (int i = 90; i >= 1; i--) {
+        for (int i = 380; i >= 1; i--) {
             LocalDate date = today.minusDays(i);
 
             // Skip weekends
             if (date.getDayOfWeek().getValue() >= 6) continue;
 
-            // Random daily variation (-3% to +3%)
-            double dailyChange = (random.nextDouble() - 0.48) * 0.06; // Slight upward bias
+            // Biến động hàng ngày tự nhiên (-2.2% đến +2.3%) và kéo nhẹ về vùng basePrice
+            double meanReversion = ((basePrice - price) / basePrice) * 0.03;
+            double dailyChange = (random.nextDouble() - 0.495) * 0.045 + meanReversion;
             price = price * (1 + dailyChange);
 
-            // Ensure price stays reasonable (±40% from base)
-            price = Math.max(basePrice * 0.6, Math.min(basePrice * 1.4, price));
+            // Giữ giá trong biên độ hợp lý (±30% quanh basePrice)
+            price = Math.max(basePrice * 0.72, Math.min(basePrice * 1.32, price));
 
-            double open = price * (1 + (random.nextDouble() - 0.5) * 0.02);
+            double open = price * (1 + (random.nextDouble() - 0.5) * 0.016);
             double close = price;
-            double high = Math.max(open, close) * (1 + random.nextDouble() * 0.015);
-            double low = Math.min(open, close) * (1 - random.nextDouble() * 0.015);
-            long vol = (long) (random.nextDouble() * 3_000_000 + 200_000);
+            double high = Math.max(open, close) * (1 + random.nextDouble() * 0.012);
+            double low = Math.min(open, close) * (1 - random.nextDouble() * 0.012);
+            long vol = (long) (random.nextDouble() * 3_000_000 + 250_000);
 
             history.add(StockPriceHistory.builder()
                     .stock(stock)
@@ -312,6 +321,35 @@ public class DataSeeder implements CommandLineRunner {
                     .tradingDate(date)
                     .build());
         }
+
+        // Đồng bộ giá phiên hôm nay (ngày 29) nối tiếp mượt mà với giá đóng cửa phiên hôm qua (không bị nhảy vọt!)
+        double prevClose = history.isEmpty() ? basePrice : history.get(history.size() - 1).getClosePrice().doubleValue();
+        double todayOpen = prevClose * (1 + (random.nextDouble() - 0.5) * 0.008);
+        double todayCurrent = todayOpen * (1 + (random.nextDouble() - 0.48) * 0.022);
+        double todayHigh = Math.max(todayOpen, todayCurrent) * (1 + random.nextDouble() * 0.01);
+        double todayLow = Math.min(todayOpen, todayCurrent) * (1 - random.nextDouble() * 0.01);
+        double todayChange = todayCurrent - prevClose;
+        double todayChangePct = prevClose > 0 ? (todayChange / prevClose) * 100.0 : 0.0;
+        long todayVol = (long) (random.nextDouble() * 2_800_000 + 450_000);
+
+        stock.setReferencePrice(toBigDecimal(prevClose));
+        stock.setOpenPrice(toBigDecimal(todayOpen));
+        stock.setCurrentPrice(toBigDecimal(todayCurrent));
+        stock.setHighPrice(toBigDecimal(todayHigh));
+        stock.setLowPrice(toBigDecimal(todayLow));
+        stock.setChange(toBigDecimal(todayChange));
+        stock.setChangePercent(Math.round(todayChangePct * 100.0) / 100.0);
+        stock.setVolume(todayVol);
+
+        history.add(StockPriceHistory.builder()
+                .stock(stock)
+                .openPrice(stock.getOpenPrice())
+                .highPrice(stock.getHighPrice())
+                .lowPrice(stock.getLowPrice())
+                .closePrice(stock.getCurrentPrice())
+                .volume(todayVol)
+                .tradingDate(today)
+                .build());
 
         return history;
     }
@@ -336,12 +374,23 @@ public class DataSeeder implements CommandLineRunner {
             userRepository.save(admin);
             log.info("👤 Đã tạo tài khoản admin mặc định (admin / Admin@123)");
         } else {
-            // Đảm bảo admin luôn có twoFaSecret cố định cho JMeter test
+            // Đảm bảo admin luôn có password Admin@123 và twoFaSecret cố định
             User admin = userRepository.findByUsername("admin").orElse(null);
-            if (admin != null && (admin.getTwoFaSecret() == null || !admin.getTwoFaSecret().equals("CFJRTQYPKCVOHBQOTXTFHI7UC455AMM4"))) {
-                admin.setTwoFaSecret("CFJRTQYPKCVOHBQOTXTFHI7UC455AMM4");
-                userRepository.save(admin);
-                log.info("🔑 Đã cập nhật twoFaSecret cho admin (khớp JMeter test).");
+            if (admin != null) {
+                boolean changed = false;
+                if (!passwordEncoder.matches("Admin@123", admin.getPassword())) {
+                    admin.setPassword(passwordEncoder.encode("Admin@123"));
+                    changed = true;
+                    log.info("🔑 Đã cập nhật lại mật khẩu chuẩn (Admin@123) cho tài khoản admin.");
+                }
+                if (admin.getTwoFaSecret() == null || !admin.getTwoFaSecret().equals("CFJRTQYPKCVOHBQOTXTFHI7UC455AMM4")) {
+                    admin.setTwoFaSecret("CFJRTQYPKCVOHBQOTXTFHI7UC455AMM4");
+                    changed = true;
+                    log.info("🔑 Đã cập nhật twoFaSecret cho admin (khớp JMeter test).");
+                }
+                if (changed) {
+                    userRepository.save(admin);
+                }
             }
         }
     }

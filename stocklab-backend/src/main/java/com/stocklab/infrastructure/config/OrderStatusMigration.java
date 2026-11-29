@@ -34,6 +34,10 @@ public class OrderStatusMigration implements CommandLineRunner {
     public void run(String... args) throws Exception {
         try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement()) {
+            String dbName = conn.getMetaData().getDatabaseProductName();
+            if (dbName != null && !dbName.toLowerCase().contains("mysql")) {
+                return;
+            }
 
             // Bước 1: Mở rộng enum để chấp nhận cả giá trị cũ + mới
             stmt.execute(

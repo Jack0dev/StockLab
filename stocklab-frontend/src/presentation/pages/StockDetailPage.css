@@ -3,45 +3,65 @@
    ========================================================================== */
 
 .sd-page {
-  min-height: 100vh;
+  flex: 1;
+  height: calc(100vh - 60px);
+  max-height: calc(100vh - 60px);
   background: var(--bg-canvas, #f8fafc);
   color: var(--text-primary, #090d16);
   font-family: var(--font, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 /* ===== HEADER ===== */
 .sd-header {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  padding: 1rem 1.5rem;
+  gap: clamp(0.45rem, 0.9vw, 1.15rem);
+  padding: 0.45rem clamp(0.75rem, 1.2vw, 1.25rem);
   background: #ffffff;
   border-bottom: 1px solid var(--border-subtle, #e2e8f0);
-  flex-wrap: wrap;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  flex-wrap: nowrap;
+  min-height: 54px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sd-header::-webkit-scrollbar {
+  display: none;
+}
+
+.sd-h-divider {
+  width: 1px;
+  height: 28px;
+  background: #e2e8f0;
+  flex-shrink: 0;
 }
 
 .sd-h-left {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.85rem;
+  flex-shrink: 0;
 }
 
 .sd-back {
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
   color: #475569;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
-  padding: 0.4rem 0.75rem;
+  padding: 0.45rem 0.8rem;
   border-radius: 8px;
   transition: all 0.15s ease;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
 }
 
 .sd-back:hover {
@@ -50,20 +70,35 @@
   color: #ffffff;
 }
 
+.sd-h-identity {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.sd-h-sym-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .sd-ticker {
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 900;
   color: #090d16;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   font-family: var(--font-mono, monospace);
+  line-height: 1.1;
 }
 
 .sd-exch {
-  font-size: 0.7rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 6px;
+  font-size: 0.68rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
   font-weight: 800;
   letter-spacing: 0.04em;
+  line-height: 1;
 }
 
 .ex-hose {
@@ -86,29 +121,32 @@
 
 .sd-comp {
   color: #64748b;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 500;
-  max-width: 240px;
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.2;
 }
 
 /* Price block */
 .sd-h-price {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
+  flex-shrink: 0;
 }
 
 .sd-h-main-price {
   display: flex;
   align-items: baseline;
-  gap: 0.65rem;
+  gap: 0.6rem;
 }
 
 .sd-big-price {
-  font-size: 1.75rem;
+  font-size: 1.45rem;
   font-weight: 900;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -119,11 +157,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 0.2rem 0.6rem;
+  padding: 0.15rem 0.55rem;
   border-radius: 9999px;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 
 .sd-chg-badge.c-up {
@@ -145,29 +184,39 @@
 }
 
 .sd-h-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.72rem;
   color: #64748b;
   font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .sd-h-sub span {
-  font-weight: 700;
-  color: #334155;
+  font-weight: 600;
+  color: #475569;
 }
 
-/* Ceiling, Floor, Reference */
+.sd-h-dot {
+  color: #cbd5e1;
+  font-size: 0.7rem;
+}
+
+/* Ceiling, Floor, Reference, Volume metrics */
 .sd-h-ceil-floor {
   display: flex;
+  align-items: center;
   gap: 1.25rem;
-  padding: 0 1rem;
-  border-left: 1px solid #e2e8f0;
-  border-right: 1px solid #e2e8f0;
+  flex-shrink: 0;
 }
 
 .sd-cf-item {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
 }
 
@@ -177,12 +226,15 @@
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.04em;
+  line-height: 1;
 }
 
 .sd-cf-val {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .c-ceil { color: #9333ea !important; }
@@ -208,15 +260,16 @@
 .sd-h-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 .sd-btn-primary {
   background: #090d16;
   border: 1px solid #090d16;
   color: #ffffff;
-  padding: 0.5rem 1.25rem;
+  padding: 0.45rem 1.15rem;
   border-radius: 8px;
   cursor: pointer;
   font-weight: 700;
@@ -235,11 +288,11 @@
   background: #ffffff;
   border: 1px solid #cbd5e1;
   color: #94a3b8;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -252,18 +305,37 @@
   background: #fffbeb;
 }
 
+.sd-btn-help {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  padding: 0.45rem 0.8rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.sd-btn-help:hover {
+  background: #f1f5f9;
+  color: #090d16;
+  border-color: #cbd5e1;
+}
+
 .sd-live {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: #059669;
   background: #ecfdf5;
   border: 1px solid #a7f3d0;
-  padding: 0.25rem 0.65rem;
+  padding: 0.2rem 0.55rem;
   border-radius: 9999px;
-  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .sd-live::before {
@@ -286,8 +358,10 @@
   display: flex;
   background: #ffffff;
   border-bottom: 1px solid var(--border-subtle, #e2e8f0);
-  padding: 0 1.5rem;
-  gap: 0.5rem;
+  padding: 0 1.25rem;
+  gap: 0.35rem;
+  min-height: 38px;
+  flex-shrink: 0;
 }
 
 .sd-main-tabs button {
@@ -295,12 +369,13 @@
   border: none;
   border-bottom: 2px solid transparent;
   color: #64748b;
-  padding: 0.85rem 1.25rem;
+  padding: 0.55rem 1rem;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
   transition: all 0.15s ease;
   font-family: var(--font);
+  white-space: nowrap;
 }
 
 .sd-main-tabs button:hover {
@@ -315,14 +390,20 @@
 /* ===== CONTENT ===== */
 .sd-content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 /* ===== TAB: GIAO DỊCH (TRADINGVIEW INTEGRATION) ===== */
 .sd-trading-layout {
   display: grid;
-  grid-template-columns: 1fr 380px;
-  min-height: calc(100vh - 140px);
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 360px);
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .sd-chart-area {
@@ -330,6 +411,11 @@
   flex-direction: column;
   background: #ffffff;
   border-right: 1px solid var(--border-subtle, #e2e8f0);
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
 }
 
 .sd-chart-area:fullscreen {
@@ -567,34 +653,37 @@
   display: flex;
   flex-direction: column;
   background: #ffffff;
+  height: 100%;
+  min-height: 0;
   overflow-y: auto;
 }
 
 /* Order book */
 .sd-ob-panel {
-  padding: 1.25rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  flex-shrink: 0;
 }
 
 .sd-panel-title {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 800;
   color: #64748b;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin: 0 0 0.85rem 0;
+  letter-spacing: 0.04em;
+  margin: 0 0 0.5rem 0;
 }
 
 .sd-ob-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 
 .sd-ob-table th {
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   color: #64748b;
-  padding: 0.4rem 0.5rem;
+  padding: 0.3rem 0.4rem;
   text-align: center;
   border-bottom: 1px solid #f1f5f9;
   text-transform: uppercase;
@@ -605,11 +694,11 @@
 .th-s { color: #e11d48 !important; }
 
 .sd-ob-table td {
-  padding: 0.45rem 0.5rem;
+  padding: 0.32rem 0.4rem;
   text-align: center;
   border-bottom: 1px solid #f8fafc;
   font-variant-numeric: tabular-nums;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 
 .ob-bv { color: #059669; font-weight: 600; }
@@ -619,10 +708,10 @@
 
 .sd-depth-bar {
   display: flex;
-  height: 6px;
+  height: 5px;
   border-radius: 9999px;
   overflow: hidden;
-  margin-top: 0.85rem;
+  margin-top: 0.65rem;
   background: #f1f5f9;
 }
 
@@ -639,8 +728,8 @@
 .sd-depth-info {
   display: flex;
   justify-content: space-between;
-  font-size: 0.72rem;
-  margin-top: 0.5rem;
+  font-size: 0.7rem;
+  margin-top: 0.4rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -648,7 +737,8 @@
 /* Matched orders */
 .sd-matched-panel {
   flex: 1;
-  padding: 1.25rem;
+  min-height: 0;
+  padding: 0.75rem 1rem;
   overflow-y: auto;
 }
 
@@ -1050,18 +1140,61 @@
   margin-top: 1rem;
 }
 
-/* Responsive */
-@media (max-width: 1024px) {
-  .sd-trading-layout { grid-template-columns: 1fr 320px; }
-  .sd-profile-layout { grid-template-columns: 1fr; }
-  .sd-fin-grid { grid-template-columns: 1fr; }
+/* Responsive & Fluid Zoom Scaling */
+@media (max-width: 1200px) {
+  .sd-h-sub {
+    display: none;
+  }
 }
 
-@media (max-width: 768px) {
-  .sd-trading-layout { grid-template-columns: 1fr; }
-  .sd-chart-wrap { min-height: 380px; }
-  .sd-header { gap: 0.75rem; }
-  .sd-h-ceil-floor { display: none; }
-  .sd-h-vol { display: none; }
-  .sd-news-layout, .sd-stats-layout, .sd-fin-layout, .sd-profile-layout { padding: 1rem; }
+@media (max-width: 1024px) {
+  .sd-trading-layout {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+  .sd-profile-layout {
+    grid-template-columns: 1fr;
+  }
+  .sd-fin-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px), (max-height: 520px) {
+  .sd-page {
+    height: auto;
+    max-height: none;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+  .sd-content {
+    overflow-y: visible;
+  }
+  .sd-trading-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: auto;
+    overflow: visible;
+  }
+  .sd-chart-area {
+    min-height: 440px;
+    height: 440px;
+  }
+  .sd-right-col {
+    height: auto;
+    min-height: 380px;
+    border-left: none;
+    border-top: 1px solid var(--border-subtle, #e2e8f0);
+  }
+  .sd-header {
+    gap: 0.6rem;
+  }
+  .sd-h-divider {
+    display: none;
+  }
+  .sd-h-ceil-floor {
+    display: none;
+  }
+  .sd-news-layout, .sd-stats-layout, .sd-fin-layout, .sd-profile-layout {
+    padding: 1rem;
+  }
 }

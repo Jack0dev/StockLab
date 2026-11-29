@@ -77,6 +77,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- H2 Embedded Database (Fast Fallback when Docker MySQL is unavailable) -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- JWT -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>

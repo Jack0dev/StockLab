@@ -87,12 +87,19 @@ export function useTradingOrders({ lastResyncTime, activeTab }) {
     }
   });
 
-  const availableBalance = Math.max(0, balance - lockedBalance);
+  const availableBalance = Math.max(0, Number(balance || 0) - Number(lockedBalance || 0));
+  const stockValue = portfolio.reduce(
+    (sum, p) => sum + Number(p.totalValue ?? Number(p.currentPrice || 0) * Number(p.quantity || 0)),
+    0
+  );
+  const totalAssets = Number(balance || 0) + stockValue;
 
   return {
     balance,
     lockedBalance,
     availableBalance,
+    stockValue,
+    totalAssets,
     portfolio,
     recentOrders,
     refreshBalance: fetchBalance,

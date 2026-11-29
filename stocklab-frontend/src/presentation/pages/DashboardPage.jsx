@@ -1,31 +1,39 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/infrastructure/context/AuthContext';
-import { stockAPI, userAPI } from '@/infrastructure/repositories/api';
+import { stockAPI, userAPI, tradeAPI } from '@/infrastructure/repositories/api';
 import { usePageTour } from '@/presentation/controllers/usePageTour';
 import './DashboardPage.css';
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, fetchUserProfile } = useAuth();
   const navigate = useNavigate();
   const { restartTour } = usePageTour('dashboard');
   const [profile, setProfile] = useState(null);
+  const [summary, setSummary] = useState(null);
   const [topStocks, setTopStocks] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadDashboardData() {
       try {
-        const [profileRes, stocksRes] = await Promise.all([
+        const [profileRes, summaryRes, stocksRes] = await Promise.all([
           userAPI.getProfile().catch(() => null),
+          tradeAPI.getPortfolioSummary().catch(() => null),
           stockAPI.getAll(0, 5, 'volume,desc', '').catch(() => null)
         ]);
 
         if (profileRes?.data?.success) {
           setProfile(profileRes.data.data);
         }
+        if (summaryRes?.data?.success) {
+          setSummary(summaryRes.data.data);
+        }
         if (stocksRes?.data?.success) {
           setTopStocks(stocksRes.data.data.content || []);
+        }
+        if (fetchUserProfile) {
+          fetchUserProfile();
         }
       } catch (err) {
         console.error('Lỗi nạp dashboard:', err);
@@ -34,14 +42,25 @@ export default function DashboardPage() {
       }
     }
     loadDashboardData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const formatVND = (num) => {
-    return new Intl.NumberFormat('vi-VN').format(num || 0);
+    return new Intl.NumberFormat('vi-VN').format(Math.round(Number(num) || 0));
   };
 
-  const currentBalance = profile?.balance ?? user?.balance ?? 0;
-  const availableBal = profile?.availableBalance ?? user?.availableBalance ?? currentBalance;
+  const cashBalance = Number(profile?.balance ?? summary?.cashBalance ?? user?.balance ?? 0);
+  const lockedBal = Number(profile?.lockedBalance ?? summary?.lockedBalance ?? user?.lockedBalance ?? 0);
+  const availableBal = Number(
+    profile?.availableBalance ??
+      summary?.availableBalance ??
+      user?.availableBalance ??
+      Math.max(0, cashBalance - lockedBal)
+  );
+  const stockValue = Number(summary?.totalStockValue ?? profile?.stockValue ?? user?.stockValue ?? 0);
+  const totalAssets = Number(
+    summary?.totalAssets ?? profile?.totalAssets ?? user?.totalAssets ?? cashBalance + stockValue
+  );
 
   return (
     <div className="dashboard-editorial fade-in">
@@ -63,11 +82,15 @@ export default function DashboardPage() {
 
           <div className="wealth-tally-grid">
             <div className="tally-box">
-              <span className="tally-caption">Tổng Tài Sản Ròng</span>
+              <span className="tally-caption">Tổng Tài Sản Ròng (NAV)</span>
               <div className="tally-val-row">
-                <span className="tally-val-huge tabular-num">{formatVND(currentBalance)}</span>
+                <span className="tally-val-huge tabular-num">{formatVND(totalAssets)}</span>
                 <span className="tally-currency">VND</span>
               </div>
+              <span style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '4px', display: 'block' }}>
+                Tiền mặt: <strong>{formatVND(cashBalance)} ₫</strong> · Cổ phiếu:{' '}
+                <strong>{formatVND(stockValue)} ₫</strong>
+              </span>
             </div>
 
             <div className="tally-box">
@@ -76,6 +99,11 @@ export default function DashboardPage() {
                 <span className="tally-val-medium tabular-num">{formatVND(availableBal)}</span>
                 <span className="tally-currency">VND</span>
               </div>
+              <span style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '4px', display: 'block' }}>
+                {lockedBal > 0
+                  ? `Đang tạm giữ chờ khớp: ${formatVND(lockedBal)} ₫`
+                  : `Sẵn sàng đặt lệnh (Tổng tiền mặt: ${formatVND(cashBalance)} ₫)`}
+              </span>
             </div>
 
             <div className="tally-box">

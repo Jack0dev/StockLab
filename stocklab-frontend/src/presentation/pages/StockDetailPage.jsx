@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { stockAPI, orderAPI, watchlistAPI, newsAPI } from '@/infrastructure/repositories/api';
 import { useAuth } from '@/infrastructure/context/AuthContext';
 import { useQuickTrade } from '@/infrastructure/context/QuickTradeContext';
-import { useWebSocket } from '@/presentation/controllers/useWebSocket';
+import { useMultiWebSocket } from '@/presentation/controllers/useWebSocket';
 import { usePageTour } from '@/presentation/controllers/usePageTour';
 import TradingViewSimulatedChart from '@/presentation/components/TradingViewSimulatedChart';
 import './StockDetailPage.css';
@@ -34,17 +34,16 @@ export default function StockDetailPage() {
   // Realtime Price Updates via WebSocket (/topic/prices)
   const handlePriceUpdate = useCallback((data) => {
     if (!Array.isArray(data)) return;
-    const live = data.find(d => d.ticker === ticker);
+    const live = data.find(d => d.ticker?.toUpperCase() === ticker?.toUpperCase());
     if (live) setStock(prev => (prev ? { ...prev, ...live } : prev));
   }, [ticker]);
-  const { connected } = useWebSocket('/topic/prices', handlePriceUpdate);
 
   // Realtime Matched Trades Updates via WebSocket (/topic/trades)
   const [latestTrade, setLatestTrade] = useState(null);
   const [recentTrades, setRecentTrades] = useState([]);
 
   const handleTradeUpdate = useCallback((trade) => {
-    if (!trade || trade.ticker !== ticker) return;
+    if (!trade || trade.ticker?.toUpperCase() !== ticker?.toUpperCase()) return;
     setLatestTrade(trade);
     setRecentTrades(prev => [trade, ...prev.slice(0, 49)]);
 
@@ -67,7 +66,70 @@ export default function StockDetailPage() {
       };
     });
   }, [ticker]);
-  useWebSocket('/topic/trades', handleTradeUpdate);
+
+  // Realtime Order Book Updates via WebSocket (/topic/orderbook)
+  const handleOrderBookUpdate = useCallback((payload) => {
+    if (!payload || payload.ticker?.toUpperCase() !== ticker?.toUpperCase()) return;
+    fetchOrderBook();
+  }, [ticker]);
+
+  // ⚡ Gộp kết nối WebSocket: Chỉ dùng 1 single STOMP WebSocket connection cho cả 3 topics
+  // Giảm 66% số lượng TCP socket kết nối, giảm handshake delay và độ trễ nhận lệnh
+  const wsSubscriptions = useMemo(() => [
+    { topic: '/topic/prices', callback: handlePriceUpdate },
+    { topic: '/topic/trades', callback: handleTradeUpdate },
+    { topic: '/topic/orderbook', callback: handleOrderBookUpdate },
+  ], [handlePriceUpdate, handleTradeUpdate, handleOrderBookUpdate]);
+
+  const { connected } = useMultiWebSocket(wsSubscriptions);
+
+  // 🚀 TẢI DỮ LIỆU KHỞI TẠO SONG SONG (Zero Waterfall - Parallel Fetching)
+  // Loại bỏ hoàn toàn độ trễ nối tiếp: Tải đồng thời thông tin cổ phiếu, lịch sử giá nến,
+  // sổ lệnh, và danh sách giao dịch gần nhất cùng 1 thời điểm!
+  const fetchAll = useCallback(async () => {
+    if (!ticker) return;
+    setLoading(true);
+
+    try {
+      const [stockRes, histRes, obRes, tradesRes, indRes, newsRes, watchRes] = await Promise.allSettled([
+        stockAPI.getByTicker(ticker),
+        stockAPI.getPriceHistory(ticker, 'ALL'),
+        orderAPI.getOrderBook(ticker),
+        stockAPI.getRecentTrades(ticker),
+        stockAPI.getIndicators(ticker),
+        newsAPI.getByTicker(ticker),
+        user ? watchlistAPI.isWatched(ticker) : Promise.resolve({ data: { success: true, data: false } }),
+      ]);
+
+      if (stockRes.status === 'fulfilled' && stockRes.value.data?.success) {
+        setStock(stockRes.value.data.data);
+      }
+      if (histRes.status === 'fulfilled' && histRes.value.data?.success) {
+        setPriceHistory(histRes.value.data.data || []);
+      }
+      if (obRes.status === 'fulfilled' && obRes.value.data?.success) {
+        setOrderBook(obRes.value.data.data || { bids: [], asks: [] });
+      }
+      if (tradesRes.status === 'fulfilled' && tradesRes.value.data?.success && tradesRes.value.data.data?.length) {
+        setRecentTrades(tradesRes.value.data.data);
+        setLatestTrade(tradesRes.value.data.data[0]);
+      }
+      if (indRes.status === 'fulfilled' && indRes.value.data?.success) {
+        setIndicators(indRes.value.data.data);
+      }
+      if (newsRes.status === 'fulfilled') {
+        const d = newsRes.value.data;
+        setNews(Array.isArray(d?.data) ? d.data : Array.isArray(d) ? d : []);
+      }
+      if (watchRes.status === 'fulfilled' && watchRes.value.data?.success) {
+        setIsWatched(watchRes.value.data.data);
+      }
+    } catch (err) {
+      console.error('Lỗi khởi tạo dữ liệu cổ phiếu:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [ticker, selectedRange, user]);
 
   useEffect(() => {
     fetchAll();
@@ -75,62 +137,10 @@ export default function StockDetailPage() {
     return () => clearInterval(iv);
   }, [ticker]);
 
-  useEffect(() => {
-    if (stock && (mainTab === 'Giao dịch' || mainTab === 'Biểu đồ Kỹ thuật' || mainTab === 'Thống kê')) {
-      fetchPriceHistory(selectedRange);
-    }
-  }, [selectedRange, stock?.ticker, mainTab]);
-
-  // Data fetching
-  const fetchAll = async () => {
-    setLoading(true);
-    try {
-      const [stockRes] = await Promise.all([stockAPI.getByTicker(ticker)]);
-      if (stockRes.data.success) setStock(stockRes.data.data);
-    } catch (err) {
-      console.error('Lỗi tải thông tin cổ phiếu:', err);
-    } finally {
-      setLoading(false);
-    }
-    fetchOrderBook();
-    fetchIndicators();
-    fetchNews();
-    checkWatchlist();
-  };
-
   const fetchOrderBook = async () => {
     try {
       const r = await orderAPI.getOrderBook(ticker);
       if (r.data.success) setOrderBook(r.data.data);
-    } catch {}
-  };
-
-  const fetchIndicators = async () => {
-    try {
-      const r = await stockAPI.getIndicators(ticker);
-      if (r.data.success) setIndicators(r.data.data);
-    } catch {}
-  };
-
-  const fetchNews = async () => {
-    try {
-      const r = await newsAPI.getByTicker(ticker);
-      if (r.data?.success && Array.isArray(r.data.data)) {
-        setNews(r.data.data);
-      } else if (Array.isArray(r.data)) {
-        setNews(r.data);
-      } else {
-        setNews([]);
-      }
-    } catch {
-      setNews([]);
-    }
-  };
-
-  const checkWatchlist = async () => {
-    try {
-      const r = await watchlistAPI.isWatched(ticker);
-      if (r.data.success) setIsWatched(r.data.data);
     } catch {}
   };
 
@@ -148,15 +158,24 @@ export default function StockDetailPage() {
     setWatchLoading(false);
   };
 
-  const fetchPriceHistory = async (range) => {
+  // Khi người dùng chuyển đổi timeframe trên biểu đồ nến:
+  // Giữ nguyên chuỗi lịch sử đầy đủ (ALL) để các đường MA20, MA50, EMA20, Bollinger luôn có đủ
+  // dữ liệu quá khứ (warm-up buffer >= 50 phiên), biểu đồ sẽ tự zoom chính xác vào vùng selectedRange.
+  const fetchPriceHistory = async () => {
     try {
-      const r = range === '1d' || range === '5d' ? '1W' : range === 'All' ? 'ALL' : range.toUpperCase();
-      const res = await stockAPI.getPriceHistory(ticker, r);
+      const res = await stockAPI.getPriceHistory(ticker, 'ALL');
       if (res.data.success && res.data.data) {
         setPriceHistory(res.data.data);
       }
     } catch (err) {
       console.error('Lỗi tải lịch sử giá:', err);
+    }
+  };
+
+  const handleRangeChange = (range) => {
+    setSelectedRange(range);
+    if (!priceHistory || priceHistory.length === 0) {
+      fetchPriceHistory();
     }
   };
 
@@ -212,12 +231,19 @@ export default function StockDetailPage() {
       <div className="sd-header">
         <div className="sd-h-left">
           <button className="sd-back" onClick={() => navigate(user?.role === 'ADMIN' ? '/admin/stocks' : '/stocks')}>
-            {user?.role === 'ADMIN' ? '← Quản lý Cổ phiếu' : '← Bảng giá'}
+            {user?.role === 'ADMIN' ? '← Quản lý' : '← Bảng giá'}
           </button>
-          <span className="sd-ticker">{stock.ticker}</span>
-          <span className={`sd-exch ex-${stock.exchange?.toLowerCase()}`}>{stock.exchange}</span>
-          <span className="sd-comp">{stock.companyName}</span>
+          <div className="sd-h-identity">
+            <div className="sd-h-sym-row">
+              <span className="sd-ticker">{stock.ticker}</span>
+              <span className={`sd-exch ex-${stock.exchange?.toLowerCase()}`}>{stock.exchange}</span>
+            </div>
+            <span className="sd-comp" title={stock.companyName}>{stock.companyName}</span>
+          </div>
         </div>
+
+        <div className="sd-h-divider"></div>
+
         <div className="sd-h-price">
           <div className="sd-h-main-price">
             <span className={`sd-big-price ${cls(stock.change)}`}>{fmt(stock.currentPrice)}</span>
@@ -227,10 +253,16 @@ export default function StockDetailPage() {
             </span>
           </div>
           <div className="sd-h-sub">
-            MỞ CỬA/TB: <span>{fmt(stock.openPrice)}/{fmt(stock.referencePrice)}</span>
-            &nbsp;&nbsp;THẤP/CAO: <span>{fmt(stock.lowPrice)}/{fmt(stock.highPrice)}</span>
+            <span>MỞ: {fmt(stock.openPrice)}</span>
+            <span className="sd-h-dot">•</span>
+            <span>THẤP: {fmt(stock.lowPrice)}</span>
+            <span className="sd-h-dot">•</span>
+            <span>CAO: {fmt(stock.highPrice)}</span>
           </div>
         </div>
+
+        <div className="sd-h-divider"></div>
+
         <div className="sd-h-ceil-floor">
           <div className="sd-cf-item">
             <span className="sd-cf-label">Giá Trần</span>
@@ -244,22 +276,16 @@ export default function StockDetailPage() {
             <span className="sd-cf-label">Tham Chiếu</span>
             <span className="sd-cf-val c-ref">{fmt(stock.referencePrice)}</span>
           </div>
+          <div className="sd-cf-item">
+            <span className="sd-cf-label">Tổng KL</span>
+            <span className="sd-cf-val c-vol">{fmtVol(stock.volume)} CP</span>
+          </div>
         </div>
-        <div className="sd-h-vol">
-          TỔNG KL: <span className="c-vol">{fmtVol(stock.volume)} CP</span>
-        </div>
+
         <div className="sd-h-actions">
-          {user?.role === 'ADMIN' ? (
+          {user?.role === 'ADMIN' && (
             <button className="sd-btn-primary" onClick={() => navigate('/admin/stocks')}>
               Quản trị Cổ phiếu
-            </button>
-          ) : (
-            <button
-              className="sd-btn-primary"
-              onClick={() => openTrade({ ticker, side: 'BUY', price: stock?.currentPrice || stock?.referencePrice })}
-              title={`Mở cửa sổ Đặt lệnh nhanh cho mã ${ticker}`}
-            >
-              Đặt lệnh ngay
             </button>
           )}
           <button
@@ -270,10 +296,9 @@ export default function StockDetailPage() {
           >
             {isWatched ? '★' : '☆'}
           </button>
-          <button className="help-text-btn" onClick={restartTour} title="Hướng dẫn sử dụng">
+          <button className="sd-btn-help" onClick={restartTour} title="Hướng dẫn sử dụng">
             Trợ giúp
           </button>
-          {connected && <span className="sd-live">Live</span>}
         </div>
       </div>
 
@@ -300,7 +325,8 @@ export default function StockDetailPage() {
                 stock={stock}
                 priceHistory={priceHistory}
                 selectedRange={selectedRange}
-                onRangeChange={setSelectedRange}
+                onRangeChange={handleRangeChange}
+                fullHeight={true}
                 latestTrade={latestTrade}
               />
             </div>
@@ -346,10 +372,7 @@ export default function StockDetailPage() {
               {/* Matched / Khop lenh */}
               <div className="sd-matched-panel">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <h4 className="sd-panel-title" style={{ margin: 0 }}>Nhật ký khớp lệnh trực tiếp</h4>
-                  <span className="tv-status-live" style={{ fontSize: '0.72rem' }}>
-                    <span className="tv-live-pulse"></span> TRỰC TIẾP
-                  </span>
+                  <h4 className="sd-panel-title" style={{ margin: 0 }}>Nhật ký khớp lệnh</h4>
                 </div>
                 <div className="sd-ml-head">
                   <span>Thời gian</span>
@@ -382,7 +405,7 @@ export default function StockDetailPage() {
                   })
                 ) : (
                   <div className="sd-empty" style={{ padding: '1.25rem 0', textAlign: 'center', color: '#94a3b8', fontSize: '0.8rem' }}>
-                    Đang kết nối luồng khớp lệnh trực tiếp...
+                    Đang tải dữ liệu...
                   </div>
                 )}
               </div>
@@ -413,18 +436,12 @@ export default function StockDetailPage() {
             >
               <div>
                 <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#090d16' }}>
-                  Khung Biểu đồ Kỹ thuật Mô phỏng TradingView - {stock.ticker}
+                  Biểu đồ Kỹ thuật - {stock.ticker}
                 </h3>
                 <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: '#64748b' }}>
-                  Hệ thống công cụ phân tích kỹ thuật (MA, EMA, Bollinger, Kháng cự, Hỗ trợ, Thước đo) áp dụng trên dữ liệu khớp lệnh mô phỏng của hệ thống StockLab.
+                  Hệ thống công cụ phân tích kỹ thuật (MA, EMA, Bollinger, Kháng cự, Hỗ trợ, Thước đo) áp dụng trên dữ liệu khớp lệnh của hệ thống.
                 </p>
               </div>
-              <button
-                className="sd-btn-primary"
-                onClick={() => navigate(`/trading?ticker=${ticker}`)}
-              >
-                Đặt lệnh {stock.ticker}
-              </button>
             </div>
             <div
               style={{
@@ -440,7 +457,7 @@ export default function StockDetailPage() {
                 stock={stock}
                 priceHistory={priceHistory}
                 selectedRange={selectedRange}
-                onRangeChange={setSelectedRange}
+                onRangeChange={handleRangeChange}
                 fullHeight={true}
                 latestTrade={latestTrade}
               />
@@ -456,7 +473,7 @@ export default function StockDetailPage() {
                 <h3>{stock.companyName}</h3>
                 <p className="sd-profile-desc">
                   {stock.companyName} ({stock.ticker}) là doanh nghiệp niêm yết chính thức trên sàn giao dịch {stock.exchange}.
-                  Cổ phiếu nằm trong danh mục giám sát giao dịch trực tiếp và quản trị danh mục đầu tư mô phỏng của hệ thống StockLab.
+                  Cổ phiếu nằm trong danh mục giám sát giao dịch và quản trị danh mục đầu tư của hệ thống StockLab.
                 </p>
                 <div className="sd-profile-info-grid">
                   <div className="sd-pi"><span>Mã chứng khoán</span><span>{stock.ticker}</span></div>

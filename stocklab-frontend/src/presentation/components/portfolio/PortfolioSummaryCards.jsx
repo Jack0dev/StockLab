@@ -12,6 +12,8 @@ export default function PortfolioSummaryCards({
   totalAssets = 0,
   totalValue = 0,
   balance = 0,
+  cashBalance = 0,
+  lockedBalance = 0,
   openEditModal,
   openDeleteModal,
 }) {
@@ -63,7 +65,7 @@ export default function PortfolioSummaryCards({
           </div>
           <span className="pf-summary-sub">
             {isAll
-              ? 'Bao gồm cổ phiếu + tiền mặt'
+              ? `Cổ phiếu (${formatPrice(totalValue)} ₫) + Tiền mặt (${formatPrice(cashBalance || balance)} ₫)`
               : `Thị giá hiện tại của ${currentHoldings.length} mã`}
           </span>
         </div>
@@ -88,7 +90,7 @@ export default function PortfolioSummaryCards({
           <div className="pf-summary-header">
             <span className="pf-summary-idx mono-num">03</span>
             <span className="pf-summary-label">
-              {isAll ? 'Tiền Mặt Khả Dụng' : 'Tỷ Trọng / Tổng NAV'}
+              {isAll ? 'Số Dư Tiền Khả Dụng' : 'Tỷ Trọng / Tổng NAV'}
             </span>
           </div>
           <div className="pf-summary-value tabular-num">
@@ -106,7 +108,11 @@ export default function PortfolioSummaryCards({
             )}
           </div>
           <span className="pf-summary-sub">
-            {isAll ? 'Sẵn sàng để đặt lệnh' : 'Tỷ lệ so với toàn bộ tài sản'}
+            {isAll
+              ? Number(lockedBalance) > 0
+                ? `Tổng tiền mặt: ${formatPrice(cashBalance)} ₫ (Tạm giữ: ${formatPrice(lockedBalance)} ₫)`
+                : `Sẵn sàng đặt lệnh (Tổng tiền mặt: ${formatPrice(cashBalance || balance)} ₫)`
+              : 'Tỷ lệ so với toàn bộ tài sản'}
           </span>
         </div>
 

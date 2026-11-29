@@ -84,11 +84,13 @@ export function useMultiWebSocket(subscriptions, enabled = true) {
 
     client.onConnect = () => {
       setConnected(true);
-      subsRef.current.forEach(({ topic, handler }) => {
-        client.subscribe(topic, (message) => {
+      subsRef.current.forEach((sub) => {
+        const fn = sub.handler || sub.callback || sub.onMessage;
+        if (typeof fn !== 'function') return;
+        client.subscribe(sub.topic, (message) => {
           try {
             const data = JSON.parse(message.body);
-            handler(data);
+            fn(data);
           } catch (e) {
             console.error('WS parse error:', e);
           }

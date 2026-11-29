@@ -1,5 +1,6 @@
 package com.stocklab.presentation.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,7 +21,13 @@ public class UserProfileResponse {
     private BigDecimal balance;
     private BigDecimal lockedBalance;
     private BigDecimal availableBalance;
+    private BigDecimal stockValue;
+    private BigDecimal totalAssets;
     private boolean isActive;
+
+    @JsonProperty("is2faEnabled")
+    private boolean is2faEnabled;
+
     private String avatarUrl;
     private LocalDateTime createdAt;
 }

@@ -66,6 +66,9 @@ export const userAPI = {
   updateProfile: (data) => api.put('/users/profile', data),
   changePassword: (data) => api.put('/users/change-password', data),
   uploadAvatar: (avatarBase64) => api.post('/users/avatar', { avatarBase64 }),
+  setup2fa: () => api.post('/users/2fa/setup'),
+  enable2fa: (data) => api.post('/users/2fa/enable', data),
+  disable2fa: (data) => api.post('/users/2fa/disable', data),
 };
 
 // ===== Stock APIs =====
@@ -79,6 +82,7 @@ export const stockAPI = {
   search: (keyword) => api.get('/stocks/search', { params: { keyword } }),
   getPriceHistory: (ticker, range = '1M') =>
     api.get(`/stocks/${ticker}/history`, { params: { range } }),
+  getRecentTrades: (ticker) => api.get(`/stocks/${ticker}/trades`),
   getIndicators: (ticker) => api.get(`/stocks/${ticker}/indicators`),
 };
 

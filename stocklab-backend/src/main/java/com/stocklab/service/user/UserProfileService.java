@@ -3,16 +3,21 @@ package com.stocklab.service.user;
 import com.stocklab.domain.exception.BusinessRuleException;
 import com.stocklab.domain.exception.ErrorCode;
 import com.stocklab.domain.exception.ResourceNotFoundException;
+import com.stocklab.domain.model.Portfolio;
 import com.stocklab.domain.model.Role;
 import com.stocklab.domain.model.User;
+import com.stocklab.infrastructure.repository.PortfolioRepository;
 import com.stocklab.infrastructure.repository.UserRepository;
 import com.stocklab.presentation.dto.ApiResponse;
 import com.stocklab.presentation.dto.UpdateProfileRequest;
 import com.stocklab.presentation.dto.UserProfileResponse;
+import com.stocklab.service.order.PortfolioMetricsCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -24,27 +29,40 @@ import java.util.List;
 public class UserProfileService {
 
     private final UserRepository userRepository;
+    private final PortfolioRepository portfolioRepository;
+    private final PortfolioMetricsCalculator portfolioMetricsCalculator;
 
+    @Transactional(readOnly = true)
     public ApiResponse<UserProfileResponse> getProfile(String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND, "User không tồn tại: " + username));
 
-        UserProfileResponse profile = UserProfileResponse.builder()
+        return ApiResponse.success("Lấy thông tin thành công", toUserProfileResponse(user));
+    }
+
+    private UserProfileResponse toUserProfileResponse(User user) {
+        BigDecimal cashBalance = user.getBalance() != null ? user.getBalance() : BigDecimal.ZERO;
+        List<Portfolio> holdings = portfolioRepository.findByUserId(user.getId());
+        PortfolioMetricsCalculator.CalculationResult navResult =
+                portfolioMetricsCalculator.calculate(holdings, cashBalance);
+
+        return UserProfileResponse.builder()
                 .id(user.getId())
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .phone(user.getPhone())
                 .role(user.getRole().name())
-                .balance(user.getBalance())
-                .lockedBalance(user.getLockedBalance())
+                .balance(cashBalance)
+                .lockedBalance(user.getLockedBalance() != null ? user.getLockedBalance() : BigDecimal.ZERO)
                 .availableBalance(user.getAvailableBalance())
+                .stockValue(navResult.getTotalStockValue())
+                .totalAssets(navResult.getTotalAssets())
                 .isActive(user.isActive())
+                .is2faEnabled(user.is2faEnabled())
                 .avatarUrl(user.getAvatarUrl())
                 .createdAt(user.getCreatedAt())
                 .build();
-
-        return ApiResponse.success("Lấy thông tin thành công", profile);
     }
 
     public ApiResponse<String> updateProfile(String username, UpdateProfileRequest request) {
@@ -99,6 +117,7 @@ public class UserProfileService {
                         .lockedBalance(user.getLockedBalance())
                         .availableBalance(user.getAvailableBalance())
                         .isActive(user.isActive())
+                        .is2faEnabled(user.is2faEnabled())
                         .avatarUrl(user.getAvatarUrl())
                         .createdAt(user.getCreatedAt())
                         .build())

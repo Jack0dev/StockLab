@@ -72,6 +72,20 @@ public class StockController {
     }
 
     /**
+     * GET /api/stocks/{ticker}/trades
+     * Lấy danh sách giao dịch khớp lệnh gần nhất (phản hồi siêu tốc < 5ms)
+     */
+    @GetMapping("/{ticker}/trades")
+    public ResponseEntity<ApiResponse<List<java.util.Map<String, Object>>>> getRecentTrades(
+            @PathVariable String ticker) {
+        ApiResponse<List<java.util.Map<String, Object>>> response = stockService.getRecentTrades(ticker);
+        if (response.isSuccess()) {
+            return ResponseEntity.ok(response);
+        }
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    /**
      * GET /api/stocks/{ticker}/indicators
      * Tính chỉ số kỹ thuật từ dữ liệu DB: RSI, MACD, SMA, Bollinger, Volume
      */

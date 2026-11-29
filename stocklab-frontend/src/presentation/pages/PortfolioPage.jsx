@@ -22,6 +22,8 @@ export default function PortfolioPage() {
   const {
     portfolio,
     balance,
+    cashBalance,
+    lockedBalance,
     loading,
     customPortfolios,
     activeTab,
@@ -100,6 +102,8 @@ export default function PortfolioPage() {
         totalAssets={baseMetrics.totalAssets}
         totalValue={baseMetrics.totalValue}
         balance={balance}
+        cashBalance={cashBalance}
+        lockedBalance={lockedBalance}
         openEditModal={modalProps.openEditModal}
         openDeleteModal={modalProps.openDeleteModal}
       />
