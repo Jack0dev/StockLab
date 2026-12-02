@@ -1,17 +1,26 @@
 package com.stocklab.infrastructure.config;
 
+import com.stocklab.domain.model.Order;
+import com.stocklab.domain.model.OrderSide;
+import com.stocklab.domain.model.OrderStatus;
+import com.stocklab.domain.model.OrderType;
 import com.stocklab.domain.model.Role;
 import com.stocklab.domain.model.Stock;
 import com.stocklab.domain.model.StockPriceHistory;
+import com.stocklab.domain.model.Transaction;
+import com.stocklab.domain.model.TransactionType;
 import com.stocklab.domain.model.User;
 import com.stocklab.domain.model.Portfolio;
 import com.stocklab.domain.model.Watchlist;
+import com.stocklab.infrastructure.repository.OrderRepository;
 import com.stocklab.infrastructure.repository.StockPriceHistoryRepository;
 import com.stocklab.infrastructure.repository.StockRepository;
+import com.stocklab.infrastructure.repository.TransactionRepository;
 import com.stocklab.infrastructure.repository.UserRepository;
 import com.stocklab.infrastructure.repository.PortfolioRepository;
 import com.stocklab.infrastructure.repository.WatchlistRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -35,6 +44,8 @@ public class DataSeeder implements CommandLineRunner {
     private final UserRepository userRepository;
     private final PortfolioRepository portfolioRepository;
     private final WatchlistRepository watchlistRepository;
+    private final OrderRepository orderRepository;
+    private final TransactionRepository transactionRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -51,6 +62,7 @@ public class DataSeeder implements CommandLineRunner {
         seedBotUser(); // [BOT-1] Module 6
         seedPortfolios();
         seedWatchlists();
+        seedOrdersAndTransactions();
         resetCorruptedPrices(); // Fix giá bị crash do bot
     }
 
@@ -581,6 +593,112 @@ public class DataSeeder implements CommandLineRunner {
         }
 
         log.info("🎉 Seed watchlist hoàn tất! Đã tạo {} bản ghi.", count);
+    }
+
+    private void seedOrdersAndTransactions() {
+        User user1 = userRepository.findByUsername("user1").orElse(null);
+        List<Stock> stocks = stockRepository.findAll();
+        if (user1 == null || stocks.isEmpty()) {
+            return;
+        }
+
+        boolean hasOrders = !orderRepository
+                .findByUserIdOrderByCreatedAtDesc(user1.getId(), PageRequest.of(0, 1))
+                .isEmpty();
+        boolean hasTransactions = !transactionRepository
+                .findByUserIdOrderByCreatedAtDesc(user1.getId(), PageRequest.of(0, 1))
+                .isEmpty();
+
+        if (hasOrders && hasTransactions) {
+            return;
+        }
+
+        String[] sampleTickers = {"VNM", "FPT", "VCB", "VIC", "HPG"};
+        List<Stock> targetStocks = new ArrayList<>();
+        for (String ticker : sampleTickers) {
+            stocks.stream()
+                    .filter(s -> ticker.equals(s.getTicker()))
+                    .findFirst()
+                    .ifPresent(targetStocks::add);
+        }
+        if (targetStocks.isEmpty()) {
+            targetStocks.addAll(stocks.subList(0, Math.min(5, stocks.size())));
+        }
+
+        if (!hasOrders) {
+            List<Order> demoOrders = new ArrayList<>();
+            OrderStatus[] statuses = {
+                    OrderStatus.FILLED,
+                    OrderStatus.FILLED,
+                    OrderStatus.ACTIVE,
+                    OrderStatus.PARTIALLY_FILLED,
+                    OrderStatus.CANCELLED
+            };
+            OrderSide[] sides = {
+                    OrderSide.BUY,
+                    OrderSide.SELL,
+                    OrderSide.BUY,
+                    OrderSide.BUY,
+                    OrderSide.SELL
+            };
+            int[] quantities = {200, 100, 300, 200, 100};
+            int[] filledQtys = {200, 100, 0, 100, 0};
+
+            for (int i = 0; i < targetStocks.size(); i++) {
+                Stock stock = targetStocks.get(i);
+                BigDecimal basePrice = stock.getCurrentPrice() != null
+                        ? stock.getCurrentPrice()
+                        : new BigDecimal("50000.00");
+                // Offset active orders slightly from market price so they remain visible on the order book
+                BigDecimal orderPrice = statuses[i] == OrderStatus.ACTIVE
+                        ? basePrice.multiply(sides[i] == OrderSide.BUY ? new BigDecimal("0.98") : new BigDecimal("1.02"))
+                                .setScale(-2, RoundingMode.HALF_UP)
+                        : basePrice;
+
+                demoOrders.add(Order.builder()
+                        .user(user1)
+                        .stock(stock)
+                        .side(sides[i])
+                        .orderType(i == 0 ? OrderType.MARKET : OrderType.LIMIT)
+                        .quantity(quantities[i])
+                        .filledQuantity(filledQtys[i])
+                        .price(orderPrice)
+                        .status(statuses[i])
+                        .build());
+            }
+            orderRepository.saveAll(demoOrders);
+            log.info("🌱 Đã seed {} lệnh mẫu cho user1.", demoOrders.size());
+        }
+
+        if (!hasTransactions) {
+            List<Transaction> demoTxs = new ArrayList<>();
+            TransactionType[] txTypes = {
+                    TransactionType.BUY,
+                    TransactionType.SELL,
+                    TransactionType.BUY,
+                    TransactionType.BUY,
+                    TransactionType.SELL
+            };
+            int[] txQtys = {200, 100, 150, 100, 100};
+
+            for (int i = 0; i < targetStocks.size(); i++) {
+                Stock stock = targetStocks.get(i);
+                BigDecimal price = stock.getCurrentPrice() != null
+                        ? stock.getCurrentPrice()
+                        : new BigDecimal("50000.00");
+                int qty = txQtys[i];
+                demoTxs.add(Transaction.builder()
+                        .user(user1)
+                        .stock(stock)
+                        .type(txTypes[i])
+                        .quantity(qty)
+                        .price(price)
+                        .totalAmount(price.multiply(BigDecimal.valueOf(qty)))
+                        .build());
+            }
+            transactionRepository.saveAll(demoTxs);
+            log.info("🌱 Đã seed {} giao dịch mẫu cho user1.", demoTxs.size());
+        }
     }
 
     private record StockSeedData(String ticker, String companyName, String exchange, double basePrice) {}
