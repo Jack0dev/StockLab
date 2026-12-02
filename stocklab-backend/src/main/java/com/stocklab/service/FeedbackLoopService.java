@@ -61,6 +61,11 @@ public class FeedbackLoopService {
      */
     @Scheduled(cron = "0 30 17 * * MON-FRI")
     @Transactional
+    public void scheduledEvaluateSignalOutcomes() {
+        evaluateSignalOutcomes(false);
+    }
+
+    @Transactional
     public Map<String, Object> evaluateSignalOutcomes(boolean allowBackfillForDemo) {
         int evaluatedCount = 0;
 

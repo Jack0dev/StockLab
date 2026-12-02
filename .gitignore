@@ -1,6 +1,8 @@
 # Node
 node_modules/
 dist/
+demo-output/
+test-results/
 
 # Java / Maven
 target/
