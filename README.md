@@ -13,15 +13,34 @@
 
 ## 📋 Mục lục
 
-1. [Điểm Nổi Bật & Tính Năng Mới](#-điểm-nổi-bật--tính-năng-mới)
-2. [Công Nghệ Sử Dụng](#-công-nghệ-sử-dụng)
-3. [Kiến Trúc Hệ Thống (Clean Architecture)](#-kiến-trúc-hệ-thống-clean-architecture)
-4. [Các Module Cốt Lõi](#-các-module-cốt-lõi)
-5. [Cấu Trúc Thư Mục](#-cấu-trúc-thư-mục)
-6. [Yêu Cầu Hệ Thống & Cài Đặt](#-yêu-cầu-hệ-thống--cài-đặt)
-7. [Kiểm Thử & Đảm Bảo Chất Lượng](#-kiểm-thử--đảm-bảo-chất-lượng)
-8. [Triển Khai Hạ Tầng (Docker & Cloud Deploy)](#-triển-khai-hạ-tầng-docker--cloud-deploy)
-9. [Tác Giả & Bản Quyền](#-tác-giả--bản-quyền)
+1. [Demo Hệ Thống (Video Walkthrough)](#-demo-hệ-thống-video-walkthrough)
+2. [Điểm Nổi Bật & Tính Năng Mới](#-điểm-nổi-bật--tính-năng-mới)
+3. [Công Nghệ Sử Dụng](#-công-nghệ-sử-dụng)
+4. [Kiến Trúc Hệ Thống (Clean Architecture)](#-kiến-trúc-hệ-thống-clean-architecture)
+5. [Các Module Cốt Lõi](#-các-module-cốt-lõi)
+6. [Cấu Trúc Thư Mục](#-cấu-trúc-thư-mục)
+7. [Yêu Cầu Hệ Thống & Cài Đặt](#-yêu-cầu-hệ-thống--cài-đặt)
+8. [Kiểm Thử & Đảm Bảo Chất Lượng](#-kiểm-thử--đảm-bảo-chất-lượng)
+9. [Triển Khai Hạ Tầng (Docker & Cloud Deploy)](#-triển-khai-hạ-tầng-docker--cloud-deploy)
+10. [Tác Giả & Bản Quyền](#-tác-giả--bản-quyền)
+
+---
+
+## 🎬 Demo Hệ Thống (Video Walkthrough)
+
+### 1. Luồng Nhà Đầu Tư (Trader Flow)
+> Đăng nhập → Bảng giá & Chi tiết cổ phiếu → Đặt lệnh, Sổ lệnh & Lệnh điều kiện → Paper Trading → Watchlist, Danh mục & Tối ưu hóa → Ví tiền, Sao kê giao dịch, Báo cáo → Tín hiệu ML & Tin tức.
+
+![User Demo Tour](./docs/demo/user-tour.gif)
+
+📥 [Xem / Tải Video Full HD MP4 (user-tour.mp4)](https://github.com/Jack0dev/StockLab/releases/download/demo-v1.0/user-tour.mp4)
+
+### 2. Luồng Quản Trị Viên (Admin Flow)
+> Đăng nhập Admin (2FA TOTP) → Dashboard tổng quan → Quản lý Cổ phiếu, Người dùng, Lệnh, Tin tức → Giám sát Bot & Thao túng → Platform Token.
+
+![Admin Demo Tour](./docs/demo/admin-tour.gif)
+
+📥 [Xem / Tải Video Full HD MP4 (admin-tour.mp4)](https://github.com/Jack0dev/StockLab/releases/download/demo-v1.0/admin-tour.mp4)
 
 ---
 
